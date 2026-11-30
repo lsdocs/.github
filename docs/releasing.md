@@ -44,10 +44,10 @@ and how the first release goes. Design:
      release's module for the user's Lua and platform with
      `luarocks-build-lsdocs-prebuilt` (this repository; checked against
      the rockspec's SHA-256), or builds from source.
-   - `luarocks-build-lsdocs-prebuilt/v*` (this repository): that backend,
-     uploaded to luarocks.org (`luarocks-backend.yml`). Release it before
-     the bindings' first Lua release, and before any binding that needs a
-     newer version of it.
+   - For the Lua tags, `publish-rocks.yml` (this repository) uploads
+     `luarocks-build-lsdocs-prebuilt` (this repository's backend) to
+     luarocks.org first when its `VERSION` is not there yet: bump
+     `VERSION` to release it with the next Lua binding release.
 4. Renovate (the organization preset, `default.json` here) opens PRs in the
    repositories that depend on the released crates.
 
@@ -120,10 +120,11 @@ npm platform packages: `-darwin-arm64`, `-darwin-x64`, `-linux-arm64-gnu`,
 `bindings/node/package.json`; `build-npm.yml` generates them).
 
 luarocks.org (`lsdocs-plugin`, `lsdocs-rst`, and this repository's
-`luarocks-build-lsdocs-prebuilt`) has no trusted publishing: `tag.yml`
-(`luarocks-backend.yml` here) uploads with an API key, the `release`
+`luarocks-build-lsdocs-prebuilt`) has no trusted publishing:
+`publish-rocks.yml`, called from lsdocs-plugin-sdk's and lsdocs-rst's
+`tag.yml`, uploads with an API key, the calling repository's `release`
 environment's `LUAROCKS_API_KEY` secret (kept, not deleted after the first
-release). This repository needs that environment and secret too.
+release). This repository needs no environment or secret for it.
 The luarocks.org account must not require 2FA for uploads.
 
 **crates.io and npm can only add a trusted publisher to a package that

@@ -55,11 +55,14 @@ build = {
 
 ## Releasing
 
-Push a `luarocks-build-lsdocs-prebuilt/v<version>` tag:
-`luarocks-backend.yml` uploads the rockspec written from
-`luarocks-build-lsdocs-prebuilt.rockspec.in` to luarocks.org with the
-`release` environment's `LUAROCKS_API_KEY`. Release it before a binding
-whose rockspec needs it (or a newer version of it).
+Bump `VERSION`. The next Lua binding release (its `tag.yml` calls
+`publish-rocks.yml`) uploads the backend to luarocks.org before the
+binding's rockspec, from `luarocks-build-lsdocs-prebuilt.rockspec.in`:
+`@VERSION@` is `VERSION`, and the source is GitHub's `.zip` archive of the
+lsdocs/.github commit it was read from (no tag needed; not the `.tar.gz`,
+whose long paths LuaRocks' own tar reader flattens). A version already on
+luarocks.org is skipped. The upload uses the binding repository's
+`release` environment and its `LUAROCKS_API_KEY`.
 
 ## Trying it
 

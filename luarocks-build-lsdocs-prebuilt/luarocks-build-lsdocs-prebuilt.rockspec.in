@@ -1,13 +1,16 @@
--- The release rockspec's template: publish-luarocks-backend.yml writes
--- luarocks-build-lsdocs-prebuilt-<version>-1.rockspec from it, @VERSION@
--- being the tag's version (luarocks-build-lsdocs-prebuilt/v<version>).
+-- The release rockspec's template: lsdocs/.github's publish-rocks.yml
+-- writes luarocks-build-lsdocs-prebuilt-<version>-1.rockspec from it and
+-- uploads it to luarocks.org (once per version), @VERSION@ being VERSION's
+-- and @COMMIT@ the lsdocs/.github commit it was read from (GitHub's archive
+-- of that commit is the source: no tag needed. A .zip: LuaRocks' own tar
+-- reader drops the ustar prefix of long paths, which GitHub's .tar.gz uses).
 rockspec_format = "3.0"
 package = "luarocks-build-lsdocs-prebuilt"
 version = "@VERSION@-1"
 
 source = {
-  url = "git+https://github.com/lsdocs/.github",
-  tag = "luarocks-build-lsdocs-prebuilt/v@VERSION@",
+  url = "https://github.com/lsdocs/.github/archive/@COMMIT@.zip",
+  dir = ".github-@COMMIT@",
 }
 
 description = {
