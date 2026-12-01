@@ -1,0 +1,71 @@
+# luarocks-build-lsdocs-prebuilt, this repository's LuaRocks build backend
+# (luarocks-build-lsdocs-prebuilt/), on pull requests that change it: its
+# rockspecs linted, and installed in Lua 5.4 and LuaJIT, both the
+# development rockspec and the release one (GitHub's archive of the pull
+# request's commit, as publish-rocks.yml uploads it). The bindings' release
+# check (build-rocks.yml) installs real modules with it. It is published
+# by publish-rocks.yml, from a binding's tag.yml, when VERSION is new.
+name: luarocks-backend
+
+on:
+  pull_request:
+    paths:
+      - luarocks-build-lsdocs-prebuilt/**
+      - .github/workflows/luarocks-backend.yml
+
+permissions: {}
+
+jobs:
+  check:
+    name: check (${{ matrix.lua }})
+    strategy:
+      fail-fast: false
+      matrix:
+        lua: [lua54, luajit]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Lua, LuaJIT and LuaRocks
+        run: >-
+          sudo apt-get install -y --no-install-recommends
+          lua5.4 liblua5.4-dev luajit libluajit-5.1-dev luarocks
+      - name: Lint the rockspecs
+        working-directory: luarocks-build-lsdocs-prebuilt
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          sed -e "s/@VERSION@/$version/g" -e "s/@COMMIT@/$COMMIT/g" \
+            luarocks-build-lsdocs-prebuilt.rockspec.in \
+            > "$RUNNER_TEMP/luarocks-build-lsdocs-prebuilt-$version-1.rockspec"
+          luarocks lint "$RUNNER_TEMP/luarocks-build-lsdocs-prebuilt-$version-1.rockspec"
+          luarocks lint luarocks-build-lsdocs-prebuilt-dev-1.rockspec
+      # The tree in rocks_trees: LuaRocks loads build backends from there.
+      - name: Install the backend
+        env:
+          LUA: ${{ matrix.lua }}
+        run: |
+          if [ "$LUA" = luajit ]; then
+            v=5.1; bin=/usr/bin/luajit; inc=/usr/include/luajit-2.1
+          else
+            v=5.4; bin=/usr/bin/lua5.4; inc=/usr/include/lua5.4
+          fi
+          cat > luarocks-config.lua <<CFG
+          lua_version = "$v"
+          variables = { LUA = "$bin", LUA_BINDIR = "/usr/bin", LUA_INCDIR = "$inc" }
+          rocks_trees = { { name = "test", root = "$PWD/.rocks" }, { name = "release", root = "$PWD/.rocks-release" } }
+          CFG
+          export LUAROCKS_CONFIG=$PWD/luarocks-config.lua
+          luarocks --lua-version "$v" --tree .rocks install luarocks-build-rust-mlua
+          luarocks --lua-version "$v" --tree .rocks make \
+            luarocks-build-lsdocs-prebuilt/luarocks-build-lsdocs-prebuilt-dev-1.rockspec
+          # Compiles in this Lua (it runs inside LuaRocks, not loadable alone).
+          "$bin" -e "assert(loadfile('.rocks/share/lua/$v/luarocks/build/lsdocs-prebuilt.lua'))"
+          # The release rockspec, from GitHub's archive of this commit.
+          luarocks --lua-version "$v" --tree .rocks-release install \
+            "$RUNNER_TEMP"/luarocks-build-lsdocs-prebuilt-*-1.rockspec
+          test -f ".rocks-release/share/lua/$v/luarocks/build/lsdocs-prebuilt.lua"

@@ -19,7 +19,9 @@ and how the first release goes. Design:
    would get them, which fails until the upstream crates they need are
    published. In lsdocs, lsdocs-plugin-sdk and lsdocs-rst, it also runs
    `tag.yml`'s builds, every target, with their checks (`twine check`,
-   publint and attw, the binaries' `--version`). A draft cannot be merged.
+   publint and attw, the binaries' `--version`, each Lua module loaded in
+   its Lua, `luarocks lint` on the rockspec and an install with
+   `luarocks-build-lsdocs-prebuilt` from the built modules). A draft cannot be merged.
 3. **Merging the release PR is the authorization.** On that merge, the
    `release` job publishes the bumped crates to crates.io and pushes their
    `<crate>/v<version>` tags. On any other push it does nothing
@@ -35,13 +37,24 @@ and how the first release goes. Design:
      (`build-wheels.yml`), published to PyPI.
    - `lsdocs-plugin-node/v*`, `lsdocs-rst-node/v*`: the napi packages
      (`build-npm.yml`), published to npm, platform packages first.
+   - `lsdocs-plugin-lua/v*`, `lsdocs-rst-lua/v*`: the Lua modules, per
+     target and Lua version, the rockspec and `SHA256SUMS`
+     (`build-rocks.yml`), attached to the release like lsdocs' binaries;
+     then the rockspec is uploaded to luarocks.org. It installs the
+     release's module for the user's Lua and platform with
+     `luarocks-build-lsdocs-prebuilt` (this repository; checked against
+     the rockspec's SHA-256), or builds from source.
+   - For the Lua tags, `publish-rocks.yml` (this repository) uploads
+     `luarocks-build-lsdocs-prebuilt` (this repository's backend) to
+     luarocks.org first when its `VERSION` is not there yet: bump
+     `VERSION` to release it with the next Lua binding release.
 4. Renovate (the organization preset, `default.json` here) opens PRs in the
    repositories that depend on the released crates.
 
 The binding crates share their wrapped crate's version (release-plz
-`version_group`): `lsdocs-plugin-python` and `lsdocs-plugin-node` with
-`lsdocs-plugin-sdk`; `lsdocs-rst-python` and `lsdocs-rst-node` with
-`lsdocs-rst`.
+`version_group`): `lsdocs-plugin-python`, `lsdocs-plugin-node` and
+`lsdocs-plugin-lua` with `lsdocs-plugin-sdk`; `lsdocs-rst-python`,
+`lsdocs-rst-node` and `lsdocs-rst-lua` with `lsdocs-rst`.
 
 ## One-time setup
 
@@ -105,6 +118,14 @@ npm platform packages: `-darwin-arm64`, `-darwin-x64`, `-linux-arm64-gnu`,
 `-win32-x64-msvc` after `@lsdocs/plugin` and `@lsdocs/rst`
 (napi's per-platform packages, one per target in `napi.targets` of
 `bindings/node/package.json`; `build-npm.yml` generates them).
+
+luarocks.org (`lsdocs-plugin`, `lsdocs-rst`, and this repository's
+`luarocks-build-lsdocs-prebuilt`) has no trusted publishing:
+`publish-rocks.yml`, called from lsdocs-plugin-sdk's and lsdocs-rst's
+`tag.yml`, uploads with an API key, the calling repository's `release`
+environment's `LUAROCKS_API_KEY` secret (kept, not deleted after the first
+release). This repository needs no environment or secret for it.
+The luarocks.org account must not require 2FA for uploads.
 
 **crates.io and npm can only add a trusted publisher to a package that
 exists** ("initial publish requires an API token", crates.io's docs).

@@ -1,0 +1,43 @@
+name: Windows developer command prompt
+description: >-
+  Loads the MSVC developer command prompt's environment (vcvarsall.bat of
+  the newest Visual Studio, found with vswhere) into the job: the variables
+  it sets or changes go to GITHUB_ENV and its new PATH entries to
+  GITHUB_PATH, for every later step whatever its shell. Does nothing on
+  other systems. Replaces ilammy/msvc-dev-cmd.
+#   uses: lsdocs/.github/.github/win-dev-cmd@<ref>
+# (or `uses: $/.github/win-dev-cmd` from this repository's own workflows,
+# which then load it from their own commit).
+
+inputs:
+  arch:
+    description: >-
+      vcvarsall.bat's architecture argument: `x64`, `arm64`, `x86`, or a
+      cross one such as `x64_arm64` (host_target). Empty: the runner's own
+      (x64 or arm64).
+    required: false
+    default: ""
+  toolset:
+    description: >-
+      An MSVC toolset version (vcvarsall.bat's -vcvars_ver), for example
+      `14.4`. Empty: the newest installed.
+    required: false
+    default: ""
+  sdk:
+    description: >-
+      A Windows SDK version (vcvarsall.bat's winsdk_version), for example
+      `10.0.22621.0`. Empty: vcvarsall.bat's choice.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Load the developer command prompt
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        INPUT_ARCH: ${{ inputs.arch }}
+        INPUT_TOOLSET: ${{ inputs.toolset }}
+        INPUT_SDK: ${{ inputs.sdk }}
+      run: '& "$env:GITHUB_ACTION_PATH/win-dev-cmd.ps1"'

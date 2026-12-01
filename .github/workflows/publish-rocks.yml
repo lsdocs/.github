@@ -1,0 +1,96 @@
+# Uploads a Lua binding's rockspec to luarocks.org, after
+# luarocks-build-lsdocs-prebuilt (this repository's build backend, which
+# the rockspec needs) if that backend's version
+# (luarocks-build-lsdocs-prebuilt/VERSION) is not there yet. Run from the binding repository's tag.yml once the
+# release has its Lua assets, so the rockspec never points at missing
+# downloads; needs the `rockspec` artifact build-rocks.yml uploaded in the
+# same run.
+#
+# The job runs in the calling repository's `release` environment, whose
+# LUAROCKS_API_KEY secret it uses (luarocks.org has no trusted
+# publishing; the account must not require 2FA for uploads, which CI
+# cannot enter). A version already on luarocks.org is skipped, so re-runs
+# are safe.
+#   uses: lsdocs/.github/.github/workflows/publish-rocks.yml@<ref>
+name: publish-rocks
+
+on:
+  workflow_call:
+    inputs:
+      backend-ref:
+        description: >-
+          The lsdocs/.github ref whose luarocks-build-lsdocs-prebuilt is
+          uploaded (its source is GitHub's archive of that commit).
+        type: string
+        default: main
+      lua-tool:
+        description: The mise tool that brings Lua and LuaRocks.
+        type: string
+        default: lua@5.4.9
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: lsdocs/.github
+          ref: ${{ inputs.backend-ref }}
+          path: .lsdocs-github
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rockspec
+          path: dist
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          # A tag build: no cache (cache poisoning).
+          cache: false
+          install: false
+      - name: Install Lua and LuaRocks
+        env:
+          LUA_TOOL: ${{ inputs.lua-tool }}
+        run: mise install "$LUA_TOOL"
+      - name: Write the backend's rockspec
+        id: backend
+        env:
+          LUA_TOOL: ${{ inputs.lua-tool }}
+        run: |
+          src=.lsdocs-github/luarocks-build-lsdocs-prebuilt
+          version=$(tr -d '[:space:]' < "$src/VERSION")
+          commit=$(git -C .lsdocs-github rev-parse HEAD)
+          mkdir -p backend
+          out="backend/luarocks-build-lsdocs-prebuilt-$version-1.rockspec"
+          sed -e "s/@VERSION@/$version/g" -e "s/@COMMIT@/$commit/g" \
+            "$src/luarocks-build-lsdocs-prebuilt.rockspec.in" > "$out"
+          mise exec "$LUA_TOOL" -- luarocks lint "$out"
+          echo "path=$out" >> "$GITHUB_OUTPUT"
+      - name: Upload to luarocks.org, the backend first
+        env:
+          BACKEND: ${{ steps.backend.outputs.path }}
+          LUA_TOOL: ${{ inputs.lua-tool }}
+          LUAROCKS_API_KEY: ${{ secrets.LUAROCKS_API_KEY }}
+        run: |
+          if [ -z "$LUAROCKS_API_KEY" ]; then
+            echo "::error::No LUAROCKS_API_KEY in this repository's release environment"
+            exit 1
+          fi
+          upload() {
+            local out
+            if out=$(mise exec "$LUA_TOOL" -- luarocks upload "$1" --temp-key "$LUAROCKS_API_KEY" 2>&1); then
+              echo "$out"
+            else
+              echo "$out"
+              case "$out" in
+                *"already exists on the server"*) echo "$1 is already on luarocks.org" ;;
+                *) return 1 ;;
+              esac
+            fi
+          }
+          upload "$BACKEND"
+          upload "$(ls dist/*.rockspec)"
