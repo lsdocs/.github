@@ -176,7 +176,7 @@ jobs:
           esac
       # Windows: an MSVC Lua 5.4 (lua54.dll) or LuaJIT (lua51.dll), the DLL
       # names the module binds, for the smoke test. In .lua, on PATH.
-      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+      - uses: $/.github/win-dev-cmd
         if: contains(matrix.target, 'windows')
       - uses: luau-project/setup-lua@95a68882fb62b1b14c936e15c4d67128e77281f7 # v3.0.0
         if: contains(matrix.target, 'windows')

@@ -1,0 +1,63 @@
+# The win-dev-cmd action (.github/win-dev-cmd), on pull requests that
+# change it: on x64 and ARM64 Windows (and cross, x64 to ARM64) later steps
+# find MSVC's cl and link, in pwsh and bash, with VCINSTALLDIR set (which
+# `nur test lua` and luau-project/setup-lua look for); on Linux it does
+# nothing.
+name: win-dev-cmd
+
+on:
+  pull_request:
+    paths:
+      - .github/win-dev-cmd/**
+      - .github/workflows/win-dev-cmd.yml
+
+permissions: {}
+
+jobs:
+  check:
+    name: check (${{ matrix.runner }}, ${{ matrix.arch || 'default' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-latest, arch: "" }
+          - { runner: windows-11-arm, arch: "" }
+          - { runner: windows-latest, arch: x64_arm64 }
+          - { runner: ubuntu-latest, arch: "" }
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/win-dev-cmd
+        with:
+          arch: ${{ matrix.arch }}
+      - name: Check (pwsh)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not $env:VCINSTALLDIR) { throw 'VCINSTALLDIR is not set' }
+          $cl = (Get-Command cl.exe).Source
+          $link = (Get-Command link.exe).Source
+          Write-Host "cl: $cl"; Write-Host "link: $link"
+          if ($link -notlike "$env:VCINSTALLDIR*") { throw "link.exe is not MSVC's: $link" }
+          'int main(void) { return 0; }' | Set-Content t.c
+          cl.exe /nologo t.c
+          if ($LASTEXITCODE -ne 0) { throw 'cl failed' }
+          Write-Host "VSCMD_ARG_HOST_ARCH=$env:VSCMD_ARG_HOST_ARCH VSCMD_ARG_TGT_ARCH=$env:VSCMD_ARG_TGT_ARCH"
+      - name: Check (bash)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          test -n "$VCINSTALLDIR"
+          command -v cl.exe
+          cl.exe 2>&1 | head -1
+      - name: Check the target architecture
+        if: runner.os == 'Windows' && matrix.arch == 'x64_arm64'
+        shell: pwsh
+        run: if ($env:VSCMD_ARG_TGT_ARCH -ne 'arm64') { throw "target is '$env:VSCMD_ARG_TGT_ARCH'" }
+      - name: Check (Linux, nothing set)
+        if: runner.os != 'Windows'
+        run: test -z "${VCINSTALLDIR:-}"
