@@ -1,14 +1,19 @@
 # `nur ci` on each OS. Called from a repository's CI:
 #   uses: lsdocs/.github/.github/workflows/ci.yml@<ref>
+# Linux only by default: a repository adds Windows or macOS (`os`) only
+# when it has code specific to them (cfg(windows), named pipes, a native
+# build setup), since those runners are slower and scarcer.
 name: ci
 
 on:
   workflow_call:
     inputs:
       os:
-        description: Runners to run on, as a JSON list.
+        description: >-
+          Runners to run on, as a JSON list. Add `windows-latest` or
+          `macos-latest` only for code specific to those platforms.
         type: string
-        default: '["ubuntu-latest", "windows-latest", "macos-latest"]'
+        default: '["ubuntu-latest"]'
       apt-packages:
         description: >-
           Packages to install with apt on Linux before setup, separated by
