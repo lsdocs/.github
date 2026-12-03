@@ -178,7 +178,7 @@ jobs:
       # names the module binds, for the smoke test. In .lua, on PATH.
       - uses: $/.github/win-dev-cmd
         if: contains(matrix.target, 'windows')
-      - uses: luau-project/setup-lua@95a68882fb62b1b14c936e15c4d67128e77281f7 # v3.0.0
+      - uses: luau-project/setup-lua@21cfaee9b36a5aede562293e9cb467397a79c7f5 # v3.1.0
         if: contains(matrix.target, 'windows')
         with:
           lua-version: ${{ matrix.lua == 'luajit' && inputs.windows-luajit || inputs.windows-lua54 }}
@@ -228,7 +228,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     permissions: {}
     steps:
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           # Tag builds call this workflow: no cache (cache poisoning).
           cache: false
