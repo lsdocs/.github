@@ -16,54 +16,36 @@ everything it points to.
 
 ```mermaid
 flowchart TB
-    lsdocs["<b>lsdocs</b><br/>host and CLI"]
-    bench["lsdocs-bench"]
-
-    subgraph core [Core]
-        direction TB
-        sdk["lsdocs-plugin-sdk<br/>Rust, Python, Node.js, Lua"]
-        protocol["lsdocs-protocol"]
-        doctree["lsdocs-doctree"]
-    end
-
-    subgraph parsers [Parsers]
-        markdown["lsdocs-markdown"]
-        rst["lsdocs-rst"]
-    end
-
-    subgraph plugins [Plugins]
-        toc["lsdocs-transform-toc"]
-        highlight["lsdocs-transform-highlight"]
-        nav["lsdocs-transform-nav"]
-        links["lsdocs-transform-links"]
-        extras["lsdocs-extras"]
-        sphinx["lsdocs-sphinx-addons"]
-        extref["lsdocs-ext-ref"]
-        html["lsdocs-render-html"]
-    end
-
-    subgraph apidoc_group [API documentation]
-        apidoc["lsdocs-apidoc<br/>framework"]
-        python["lsdocs-apidoc-python"]
-        typescript["lsdocs-apidoc-typescript"]
-        rust["lsdocs-apidoc-rust"]
-        clang["lsdocs-apidoc-clang"]
-    end
-
-    bench -. runs .-> lsdocs
-    lsdocs --> plugins
-    lsdocs --> parsers
-    lsdocs --> python & typescript & rust & clang
-    lsdocs --> sdk
-
-    python & typescript & rust & clang --> apidoc
-    sphinx --> rst
+    bench["lsdocs-bench"] -. runs .-> lsdocs["lsdocs"]
+    lsdocs --> plugins["plugins"]
+    lsdocs --> parsers["parsers"]
     plugins -.-> parsers
-    apidoc_group -.-> parsers
-
-    plugins --> sdk
+    plugins --> sdk["lsdocs-plugin-sdk"]
     parsers --> sdk
-    apidoc_group --> sdk
-    sdk --> protocol
-    protocol --> doctree
+    lsdocs --> sdk
+    sdk --> protocol["lsdocs-protocol"]
+    protocol --> doctree["lsdocs-doctree"]
 ```
+
+- [lsdocs](https://github.com/lsdocs/lsdocs): the host and CLI
+- [lsdocs-bench](https://github.com/lsdocs/lsdocs-bench): benchmarks of `lsdocs build`
+- [lsdocs-plugin-sdk](https://github.com/lsdocs/lsdocs-plugin-sdk): the plugin SDK for Rust, Python, Node.js and Lua
+- [lsdocs-protocol](https://github.com/lsdocs/lsdocs-protocol): the wire protocol and its spec
+- [lsdocs-doctree](https://github.com/lsdocs/lsdocs-doctree): the document tree
+- Parsers:
+  - [lsdocs-markdown](https://github.com/lsdocs/lsdocs-markdown)
+  - [lsdocs-rst](https://github.com/lsdocs/lsdocs-rst)
+- Plugins:
+  - [lsdocs-transform-toc](https://github.com/lsdocs/lsdocs-transform-toc)
+  - [lsdocs-transform-highlight](https://github.com/lsdocs/lsdocs-transform-highlight)
+  - [lsdocs-transform-nav](https://github.com/lsdocs/lsdocs-transform-nav)
+  - [lsdocs-transform-links](https://github.com/lsdocs/lsdocs-transform-links)
+  - [lsdocs-extras](https://github.com/lsdocs/lsdocs-extras)
+  - [lsdocs-sphinx-addons](https://github.com/lsdocs/lsdocs-sphinx-addons) (also uses lsdocs-rst)
+  - [lsdocs-ext-ref](https://github.com/lsdocs/lsdocs-ext-ref)
+  - [lsdocs-render-html](https://github.com/lsdocs/lsdocs-render-html)
+  - [lsdocs-apidoc](https://github.com/lsdocs/lsdocs-apidoc): the API documentation framework
+    - [lsdocs-apidoc-python](https://github.com/lsdocs/lsdocs-apidoc-python)
+    - [lsdocs-apidoc-typescript](https://github.com/lsdocs/lsdocs-apidoc-typescript)
+    - [lsdocs-apidoc-rust](https://github.com/lsdocs/lsdocs-apidoc-rust)
+    - [lsdocs-apidoc-clang](https://github.com/lsdocs/lsdocs-apidoc-clang)
