@@ -225,7 +225,7 @@ jobs:
       fail-fast: false
       matrix:
         lua: ${{ fromJSON(inputs.lua-versions) }}
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     permissions: {}
     steps:
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
