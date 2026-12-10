@@ -1,10 +1,11 @@
-# Migrating redist-icons and img-gen into the lsdocs organization
+# Migrating redist-icons, fontsource-downloader and img-gen into the lsdocs organization
 
 ## Intent
 
-`2bndy5/redist-icons` (Rust/Python redistributions of icon npm packages)
-and `2bndy5/img-gen` (an image generator with a Python binding) move into
-the lsdocs organization. Once there, they should work like the other lsdocs
+`2bndy5/redist-icons` (Rust/Python redistributions of icon npm packages),
+`2bndy5/fontsource-downloader` (a Fontsource API client with a Python
+binding) and `2bndy5/img-gen` (an image generator with a Python binding)
+move into the lsdocs organization. Once there, they should work like the other lsdocs
 repositories: the organization's reusable CI workflows, its Renovate preset
 in place of Dependabot, its release GitHub App in place of personal access
 tokens, `<crate>/v<version>` tags, and trusted publishing from a `release`
@@ -17,7 +18,8 @@ Two things keep this from being a copy of the lsdocs setup:
   release-plz (Conventional-Commits bumps) cannot drive its releases.
 - img-gen's Python binding is the `img-gen` crate itself (`cdylib` and a
   `pyo3` feature), so the PyPI package's version is locked to the crate's
-  (img-gen issue #9).
+  (img-gen issue #9). fontsource-downloader has the same shape: one root
+  crate, `fontsource_downloader`, that is also the Python extension.
 
 ## Decisions made with the maintainer
 
@@ -25,7 +27,12 @@ Two things keep this from being a copy of the lsdocs setup:
   may often align, but each has its own version. This is the
   organization's policy, and it differs from what `docs/releasing.md`
   says today (`version_group`) (part C).
-- **Order:** the migration and the Python binding refactor first; img-gen's
+- **fontsource-downloader joins the migration** (added by the maintainer
+  after the first draft). Its binding is split out the same way as
+  img-gen's (Claude's call, following the versioning decision above).
+- **Order:** redist-icons, then fontsource-downloader, then img-gen
+  (img-gen depends on both). For img-gen, the migration and the Python
+  binding refactor first; img-gen's
   Node.js binding (issue #6) comes after, on the new layout. It is not part
   of this work.
 - **redist-icons regenerates sources on the Renovate PR** (as it does now
@@ -39,7 +46,8 @@ Two things keep this from being a copy of the lsdocs setup:
 - No personal access tokens. Pushes and tags use the release GitHub App
   (`RELEASE_APP_CLIENT_ID` / `RELEASE_APP_PRIVATE_KEY`). Publishing uses
   trusted publishing from the `release` environment.
-- img-gen's PyPI package `img-gen` versioned on its own (closes #9).
+- img-gen's PyPI package `img-gen` versioned on its own (closes #9), and
+  fontsource-downloader's PyPI package likewise.
 - redist-icons releases a pack when a merged PR changes its version, with
   no manual step after the merge.
 
@@ -73,9 +81,11 @@ Two things keep this from being a copy of the lsdocs setup:
   Both repositories drop Python 3.10 (`requires-python = ">=3.11"`)
   rather than adding a 3.10 input to the shared workflow.
 - img-gen depends on redist-icons' crates (`octicons-pack`,
-  `simple-icons-pack`, ...) from crates.io. Neither migration blocks the
-  other, but redist-icons goes first so its Renovate rules are settled
-  before img-gen's dependency updates on them start.
+  `simple-icons-pack`, ...) and on `fontsource_downloader`, all from
+  crates.io. No migration blocks another, but img-gen goes last so the
+  crates it depends on are already settled under the org.
+- `fontsource_downloader` keeps its crate name (underscore). Renaming would
+  start a new crates.io package.
 - GitHub redirects the old repository URLs after a transfer. Manifests
   (`repository`, `homepage`, `[project.urls]`) are updated anyway.
 
@@ -267,6 +277,45 @@ their format).
 
 **Renovate:** `renovate.json` extending the preset, nothing more.
 
+### D. fontsource-downloader
+
+Same treatment as img-gen (B), for a repository that is a single crate
+today:
+
+- The root becomes a workspace. Where the library crate goes is the
+  builder's call: it stays at the root as the workspace's root package,
+  or moves to `crates/fontsource_downloader`. Keep the diff small unless
+  the move simplifies the workflows.
+- The library crate drops `cdylib`, the `pyo3` feature and its
+  `pyo3`/`pyo3-async-runtimes`/`pyo3-log` optional dependencies. Its
+  `exclude` list drops the Python entries. The `reqwest` TLS choice stays
+  with consumers (as today). The binding enables `reqwest/default-tls`
+  itself.
+- `bindings/python` (new): crate `fontsource-downloader-python`,
+  `publish = false`, `cdylib`, holding the binding code (now behind
+  `#[cfg(feature = "pyo3")]` in `src/`), `pyproject.toml`,
+  `fontsource_downloader.pyi`, and `tests/test_binding.py`. Its version
+  starts at the current PyPI version of `fontsource-downloader`. The
+  PyPI name stays `fontsource-downloader`, and the import name stays
+  `fontsource_downloader`.
+- release-plz as in B (`fontsource_downloader` published to crates.io;
+  the binding released and tagged, not published there; no
+  `version_group`; the binding is bumped at least when the library is).
+  The existing `CHANGELOG.md` and `.config/cliff.toml` are kept or
+  converted as in B.
+- Workflows as in B: `ci.yml` (org `ci.yml` and `deny.yml`, plus a
+  `nur ci` task), `release.yml`, `release-check.yml`, `tag.yml`
+  (`build-wheels.yml` for `bindings/python`, PyPI trusted publishing),
+  `pages.yml` if the Sphinx docs are published today. Removed:
+  `bump-n-release.yml`/`.nu`, `rust.yml`, `python.yml`,
+  `pre-commit.yml` (its PR-title and spell checks move into `nur ci`
+  or a job of this repository, builder's call),
+  `.github/requirements.txt`, `dependabot.yml`, and the
+  `deployment-staging` environment and its secrets.
+- `.config/mise.toml`, `.python-version`, `rust-toolchain.toml`,
+  `requires-python = ">=3.11"`, `renovate.json` extending the preset.
+- `repository` moves to `lsdocs/fontsource-downloader`.
+
 ### C. Organization policy (`lsdocs/.github`, plus lsdocs-plugin-sdk and lsdocs-rst)
 
 Bindings get their own versions across the organization:
@@ -277,9 +326,11 @@ Bindings get their own versions across the organization:
 - lsdocs-plugin-sdk and lsdocs-rst: remove `version_group` from
   `.config/release-plz.toml`. The binding crates keep their current
   version as their starting point.
-- `docs/releasing.md` adds redist-icons and img-gen to the releasing
-  repositories, the trusted-publisher table (crates.io: the four packs,
-  img-gen-spec, img-gen-renderer, img-gen. PyPI: the four packs, img-gen),
+- `docs/releasing.md` adds redist-icons, fontsource-downloader and
+  img-gen to the releasing repositories, the trusted-publisher table
+  (crates.io: the four packs, fontsource_downloader, img-gen-spec,
+  img-gen-renderer, img-gen. PyPI: the four packs, fontsource-downloader,
+  img-gen),
   and redist-icons' release flow (tag on version change, no release PR).
 - `default.json`: img-gen's crates and the packs are the org's own now.
   The builder decides whether they join the "lsdocs packages" group
@@ -291,14 +342,16 @@ lsdocs-rst (not yet attached).
 
 ### Maintainer's manual steps (in order)
 
-1. Transfer `2bndy5/redist-icons` and `2bndy5/img-gen` to `lsdocs`.
-2. Install the release GitHub App and Renovate on both. Make the org
+1. Transfer `2bndy5/redist-icons`, `2bndy5/fontsource-downloader` and
+   `2bndy5/img-gen` to `lsdocs`.
+2. Install the release GitHub App and Renovate on all three. Make the org
    secrets `RELEASE_APP_*` available to them.
 3. Create the `release` environment in each (deployment rules: `main`
    and tags `*/v*`).
 4. Add trusted publishers for `lsdocs/<repo>`, environment `release`:
    crates.io (`tag.yml` for redist-icons' packs, `release.yml` for
-   img-gen's crates); PyPI (`tag.yml`) for the packs and `img-gen`.
+   fontsource-downloader's and img-gen's crates); PyPI (`tag.yml`) for
+   the packs, `fontsource-downloader` and `img-gen`.
    Remove the old `2bndy5/...` publishers after the first release.
 5. Delete the old secrets and environments listed above.
 
@@ -310,6 +363,8 @@ lsdocs-rst (not yet attached).
 - How the Renovate rule takes the icon packages out of the preset's npm
   group (verify with Renovate's config validator).
 - Release notes text for redist-icons' tags.
-- Whether release-plz bumps `img-gen-python` on its own when `img-gen` is
+- Whether release-plz bumps `img-gen-python` and
+  `fontsource-downloader-python` on its own when `img-gen` is
   bumped, and the configuration if not.
 - Where `run-cmd` and other `common.nu` helpers end up.
+- fontsource-downloader: whether the library stays at the repository root.
