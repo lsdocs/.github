@@ -231,7 +231,8 @@ preset's default) applies.
   their `pyo3` features (the binding uses their Python class wrappers).
 - `crates/img-gen`: drops `[lib] crate-type`/`cdylib`, the `pyo3`
   feature, `src/python_binding.rs` and its `reqwest`/`tokio` optional
-  dependencies (if only the binding used them). Its `exclude` of
+  dependencies. The binding crate depends on `img-gen` and enables
+  `img-gen-spec/pyo3` and `img-gen-renderer/pyo3` itself. Its `exclude` of
   `tests/*.py` goes with the tests (below).
 - `bindings/python` (new): crate `img-gen-python`, `publish = false`,
   `crate-type = ["cdylib"]`, depends on `img-gen` (path) with the
@@ -289,14 +290,16 @@ today:
   builder's call: it stays at the root as the workspace's root package,
   or moves to `crates/fontsource_downloader`. Keep the diff small unless
   the move simplifies the workflows.
-- The library crate drops `cdylib`, the `pyo3` feature and its
-  `pyo3`/`pyo3-async-runtimes`/`pyo3-log` optional dependencies. Its
-  `exclude` list drops the Python entries. The `reqwest` TLS choice stays
-  with consumers (as today). The binding enables `reqwest/default-tls`
-  itself.
+- The library crate drops `cdylib` and its `#[pymodule]` function.
+  It **keeps** its `pyo3` feature: the `#[pyclass]`/`#[pymethods]`
+  attributes are on its own types, which the orphan rule keeps out of
+  another crate (the same pattern img-gen-spec uses). Its `exclude` list
+  drops the Python entries. The `reqwest` TLS choice stays with consumers,
+  as today, with `reqwest/default-tls` still enabled by the `pyo3` feature.
 - `bindings/python` (new): crate `fontsource-downloader-python`,
-  `publish = false`, `cdylib`, holding the binding code (now behind
-  `#[cfg(feature = "pyo3")]` in `src/`), `pyproject.toml`,
+  `publish = false`, `cdylib`, holding the `#[pymodule]` (moved from
+  `src/lib.rs`; `pyo3_log::init()` included), and depending on
+  `fontsource_downloader` with its `pyo3` feature. It also holds `pyproject.toml`,
   `fontsource_downloader.pyi`, and `tests/test_binding.py`. Its version
   starts at the current PyPI version of `fontsource-downloader`. The
   PyPI name stays `fontsource-downloader`, and the import name stays
