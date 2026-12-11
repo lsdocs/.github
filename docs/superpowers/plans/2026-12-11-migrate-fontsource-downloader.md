@@ -79,7 +79,7 @@
 
 - [ ] **Step 1:** `release-plz.toml`: lsdocs-rst's `[workspace]` section. Then `[[package]] name = "fontsource-downloader-python"`, `publish = false`, `git_only = true`, with no `version_group`.
 - [ ] **Step 2:** `release.yml`, `release-check.yml` (`crates` and `wheels` jobs, `working-directory: bindings/python`) and `tag.yml` (`release`, `wheels` and `publish-pypi` for `fontsource-downloader-python/v*`): copy lsdocs-rst's and drop the node and lua jobs.
-- [ ] **Step 3: Seed tag:** create `fontsource-downloader-python/v0.4.0` locally at the commit tagged `v0.4.0`. Push it only after the transfer (Step 6). That commit has no `tag.yml`, so nothing runs. The published crate needs no seed: release-plz compares it with crates.io.
+- [ ] **Step 3: Seed tag:** create `fontsource-downloader-python/v0.4.0` locally at the Task 1 commit (the binding split). The commit tagged `v0.4.0` doesn't work: `git_only` checks out the tagged commit and looks for the package there, and it doesn't exist yet. The split commit has no `tag.yml`, and its old workflows only match `v*` tags, so nothing runs. It must stay on `main`, so the PR is merged with a merge commit, not squashed. Push the tag only after the transfer (Step 6). The published crate needs no seed: release-plz compares it with crates.io.
 - [ ] **Step 4:** Verify:
   - `release-plz update --config .config/release-plz.toml` on a scratch branch with a `fix:` commit touching `src/` bumps `fontsource_downloader` to 0.4.1 **and** `fontsource-downloader-python`.
   - If it doesn't bump the binding, add the bump rule release-plz offers (`dependencies_update`, or a `release_commits`/changelog setting). Record which one in `release-plz.toml` with a comment.
@@ -91,5 +91,5 @@
   3. Create the `release` environment.
   4. Add the crates.io trusted publisher for `fontsource_downloader` (`release.yml`) and the PyPI one for `fontsource-downloader` (`tag.yml`).
   5. Push the seed tag.
-  6. Merge the PR.
+  6. Merge the PR with a merge commit (not squash), so the seed tag's commit stays on `main`.
   7. Delete the `deployment-staging` environment and its secrets.

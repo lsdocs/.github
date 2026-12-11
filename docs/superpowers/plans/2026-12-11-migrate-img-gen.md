@@ -71,7 +71,7 @@
 
 - [ ] **Step 1:** `release-plz.toml`: lsdocs-rst's `[workspace]`, plus `[[package]] name = "img-gen-python"`, `publish = false`, `git_only = true`.
 - [ ] **Step 2:** `release.yml`, `release-check.yml` (`crates` plus `wheels` with `working-directory: bindings/python`), and `tag.yml` (`release`, plus `wheels` and `publish-pypi` for `img-gen-python/v*`). Copy them from lsdocs-rst without the node and lua jobs.
-- [ ] **Step 3:** Seed tag `img-gen-python/v0.2.5` at the commit tagged `img-gen/v0.2.5`. Push it after the transfer.
+- [ ] **Step 3:** Seed tag `img-gen-python/v0.2.5` at the commit that splits the binding into its own crate (not the one tagged `img-gen/v0.2.5`: `git_only` looks for the package in the tagged commit). Check that this commit has no workflow triggered by `*/v*` tags. Merge the PR with a merge commit, so that commit stays on `main`. Push the tag after the transfer. Drop `changelog_config` as fontsource-downloader did: release-plz's template context has no `remote.github`.
 - [ ] **Step 4:** Verify:
   - On a scratch branch with a `fix:` commit in `crates/img-gen-spec/src`, `release-plz update --config .config/release-plz.toml` bumps `img-gen-spec`, `img-gen-renderer`, `img-gen` and `img-gen-python`. Configure it as in the fontsource-downloader plan if it doesn't.
   - `renovate-config-validator renovate.json` passes.
