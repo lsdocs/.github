@@ -78,8 +78,11 @@ Two things keep this from being a copy of the lsdocs setup:
   workflow files. They must be re-added for `lsdocs/<repo>` and the new
   workflow file names before the first release after the transfer.
 - The org's `build-wheels.yml` builds `abi3-py311` and `abi3t-py315`.
-  Both repositories drop Python 3.10 (`requires-python = ">=3.11"`)
-  rather than adding a 3.10 input to the shared workflow.
+  All three repositories drop Python 3.10 (`requires-python = ">=3.11"`,
+  maintainer's decision) rather than adding a 3.10 input to the shared
+  workflow. Each `uv.lock` is regenerated for the new range. Dependency
+  markers that the range makes always true (for example
+  `pre-commit==4.6.2; python_version >= '3.11'`) are removed.
 - img-gen depends on redist-icons' crates (`octicons-pack`,
   `simple-icons-pack`, ...) and on `fontsource_downloader`, all from
   crates.io. No migration blocks another, but img-gen goes last so the
