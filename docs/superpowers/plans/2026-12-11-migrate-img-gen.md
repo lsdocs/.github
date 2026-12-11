@@ -82,6 +82,7 @@
   3. Create the `release` environment.
   4. Add crates.io trusted publishers for `img-gen-spec`, `img-gen-renderer` and `img-gen` (`release.yml`), and the PyPI one for `img-gen` (`tag.yml`).
   5. Switch Pages to GitHub Actions in the new repository.
-  6. Push the seed tag.
-  7. Merge.
+  6. Push the seed tag `img-gen-python/v0.2.5` (at the binding split commit).
+  7. Merge with a merge commit (not squash), so the seed tag's commit stays on `main`.
   8. Delete the `BUMP_N_RELEASE` secret and the `staging-deployment` environment.
+  9. Make release-check's `pypi-version` a required status check.
