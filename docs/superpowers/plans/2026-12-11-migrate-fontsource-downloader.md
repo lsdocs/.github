@@ -93,3 +93,4 @@
   5. Push the seed tag.
   6. Merge the PR with a merge commit (not squash), so the seed tag's commit stays on `main`.
   7. Delete the `deployment-staging` environment and its secrets.
+  8. Make release-check's `pypi-version` a required status check, so a release PR can't tag a binding version PyPI already has.
