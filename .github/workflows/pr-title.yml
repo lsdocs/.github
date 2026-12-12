@@ -5,10 +5,14 @@
 # editing the title checks the new one. Called from a repository's
 # workflow on `pull_request` (types opened, edited, reopened, synchronize):
 #   uses: lsdocs/.github/.github/workflows/pr-title.yml@<ref>
+# It also checks this repository's own pull requests.
 name: pr-title
 
 on:
   workflow_call:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
 
 permissions: {}
 
