@@ -1,0 +1,44 @@
+# Checks a pull request's title against Conventional Commits, with the
+# organization's commit types (below). The title is the squash-merge
+# commit's subject, which release-plz reads for the changelogs. It is read
+# with gh when the job runs, not from the event, so re-running the job after
+# editing the title checks the new one. Called from a repository's
+# workflow on `pull_request` (types opened, edited, reopened, synchronize):
+#   uses: lsdocs/.github/.github/workflows/pr-title.yml@<ref>
+name: pr-title
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+      - name: Install committed
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: cargo binstall -y committed@1.1.12
+      - name: Check the PR title
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          cat > "$RUNNER_TEMP/committed.toml" <<'TOML'
+          style = "conventional"
+          allowed_types = [
+              "feat", "fix", "docs", "style", "refactor", "perf",
+              "test", "build", "ci", "chore", "revert",
+          ]
+          subject_capitalized = false
+          subject_length = 0
+          TOML
+          title=$(gh api "repos/$REPO/pulls/$PR" --jq .title)
+          printf 'Title: %s\n' "$title"
+          printf '%s\n' "$title" \
+            | committed --config "$RUNNER_TEMP/committed.toml" --commit-file -
