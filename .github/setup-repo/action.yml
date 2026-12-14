@@ -29,11 +29,11 @@ runs:
           ~/.cargo/git/db/
         key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
     - name: Install cargo-binstall
-      uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+      uses: cargo-bins/cargo-binstall@61bf47cba4e290bf1ba43faad383b29f44f7e5c6 # v1.30.0
     # mise-action exports MISE_TRUSTED_CONFIG_PATHS (the workspace) for later
     # steps, so the repository's mise config (with its [settings]) loads.
     - name: Setup tooling with mise
-      uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       with:
         install_args: ${{ inputs.mise-install-args }}
         # No cache for tag builds (release artifacts; cache poisoning).
