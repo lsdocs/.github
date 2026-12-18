@@ -1,0 +1,56 @@
+# Builds the npm packages of one executable from build-bin.yml's archives
+# (its `bin-<target>` artifacts, from an earlier job of the same run): one
+# package per platform with the binary (`<npm-name>-<platform>`, with `os`,
+# `cpu` and `libc`), and the main package `<npm-name>`, whose `bin` is a
+# launcher that runs the platform package's binary with the same
+# arguments, stdio and exit code; the platform packages are its
+# optionalDependencies. Uploads `npm-packages` (the .tgz files). Publishes
+# nothing.
+#   uses: lsdocs/.github/.github/workflows/build-npm-bin.yml@<ref>
+name: build-npm-bin
+
+on:
+  workflow_call:
+    inputs:
+      binary:
+        description: The executable's name, e.g. `lsdocs-parser-rst`.
+        type: string
+        required: true
+      npm-name:
+        description: The main package's name, e.g. `@lsdocs/parser-rst`.
+        type: string
+        required: true
+      version:
+        description: The version every package gets (the crate's).
+        type: string
+        required: true
+      artifacts:
+        description: The pattern of build-bin.yml's artifacts to read.
+        type: string
+        default: bin-*
+
+permissions: {}
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ${{ inputs.artifacts }}
+          path: archives
+          merge-multiple: true
+      - uses: lsdocs/.github/.github/npm-bin-pack@main
+        with:
+          binary: ${{ inputs.binary }}
+          npm-name: ${{ inputs.npm-name }}
+          version: ${{ inputs.version }}
+          archives: archives
+          out: packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-packages
+          path: packages/*.tgz
+          if-no-files-found: error
