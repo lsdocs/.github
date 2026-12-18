@@ -1,11 +1,11 @@
-# Builds the npm packages of one executable from build-bin.yml's archives
-# (its `bin-<target>` artifacts, from an earlier job of the same run): one
-# package per platform with the binary (`<npm-name>-<platform>`, with `os`,
-# `cpu` and `libc`), and the main package `<npm-name>`, whose `bin` is a
-# launcher that runs the platform package's binary with the same
-# arguments, stdio and exit code; the platform packages are its
-# optionalDependencies. Uploads `npm-packages` (the .tgz files;
-# `artifact-name` renames it for a run packing several executables). Publishes
+# Builds the npm packages of a crate's executables (one, or several in one
+# package set) from build-bin.yml's archives (its `bin-<target>` artifacts,
+# from an earlier job of the same run): one package per platform with the
+# binaries (`<npm-name>-<platform>`, with `os`, `cpu` and `libc`), and the
+# main package `<npm-name>`, whose `bin` has a launcher per binary that runs
+# the platform package's binary with the same arguments, stdio and exit
+# code; the platform packages are its optionalDependencies. Uploads
+# `npm-packages` (the .tgz files; `artifact-name` renames it). Publishes
 # nothing.
 #   uses: lsdocs/.github/.github/workflows/build-npm-bin.yml@<ref>
 name: build-npm-bin
@@ -14,7 +14,11 @@ on:
   workflow_call:
     inputs:
       binary:
-        description: The executable's name, e.g. `lsdocs-parser-rst`.
+        description: >-
+          The executable's name, e.g. `lsdocs-parser-rst`, or several
+          separated by spaces: one package set for a crate with several
+          executables, each in every platform package and with its own
+          `bin` entry in the main package.
         type: string
         required: true
       npm-name:
