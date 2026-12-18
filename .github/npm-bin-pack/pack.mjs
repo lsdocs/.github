@@ -128,8 +128,10 @@ function musl() {
   return !(report && report.header && report.header.glibcVersionRuntime);
 }
 const base = process.platform + "-" + process.arch;
+// A static musl binary runs on glibc too, so glibc falls back to musl; a
+// glibc binary does not run on musl.
 const keys = process.platform === "linux"
-  ? (musl() ? [base + "-musl", base + "-glibc"] : [base + "-glibc", base + "-musl"])
+  ? (musl() ? [base + "-musl"] : [base + "-glibc", base + "-musl"])
   : [base];
 const exe = process.platform === "win32" ? BIN + ".exe" : BIN;
 let path;
@@ -141,7 +143,7 @@ for (const key of keys) {
   } catch {}
 }
 if (!path) {
-  console.error(BIN + ": no binary for " + base + " (install " + NAME + " again, with optional dependencies)");
+  console.error(BIN + ": no binary for " + keys[0] + " (install " + NAME + " again, with optional dependencies)");
   process.exit(1);
 }
 const run = spawnSync(path, process.argv.slice(2), { stdio: "inherit" });
