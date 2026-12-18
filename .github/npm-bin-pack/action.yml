@@ -6,7 +6,9 @@ description: >-
 
 inputs:
   binary:
-    description: The executable's name, e.g. `lsdocs-parser-rst`.
+    description: >-
+      The executable's name, e.g. `lsdocs-parser-rst`, or several separated
+      by spaces (one package for a crate with several executables).
     required: true
   npm-name:
     description: The main package's name, e.g. `@lsdocs/parser-rst`.

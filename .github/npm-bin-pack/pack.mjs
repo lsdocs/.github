@@ -1,8 +1,10 @@
-// Makes the npm packages for one executable from cargo-binstall archives
-// (build-bin.yml's `<package>-<target>.tar.gz` / `.zip`): one package per
-// platform holding the binary, and a main package whose `bin` is a small
-// launcher that finds the platform package and runs the binary with the
-// same arguments, stdio and exit code. Packs them all with `npm pack`.
+// Makes the npm packages for a crate's executables from cargo-binstall
+// archives (build-bin.yml's `<package>-<target>.tar.gz` / `.zip`): one
+// package per platform holding the binaries, and a main package with one
+// `bin` entry per binary, each a small launcher that finds the platform
+// package and runs its binary with the same arguments, stdio and exit code.
+// `--binary` names one executable, or several separated by spaces. Packs
+// them all with `npm pack`.
 //
 //   node pack.mjs --binary lsdocs-parser-rst --name @lsdocs/parser-rst \
 //     --version 0.3.1 --archives dist --out packages \
@@ -43,6 +45,7 @@ for (const key of ["binary", "name", "version", "archives", "out", "repository"]
   }
 }
 
+const binaries = opts.binary.split(/\s+/).filter(Boolean);
 const out = resolve(opts.out);
 const work = mkdtempSync(join(tmpdir(), "npm-bin-"));
 mkdirSync(out, { recursive: true });
@@ -83,18 +86,20 @@ for (const file of readdirSync(opts.archives)) {
   );
   if (!target) continue;
   const platform = PLATFORMS[target];
-  const exe = platform.os === "win32" ? `${opts.binary}.exe` : opts.binary;
   const unpacked = join(work, "unpacked", target);
   extract(resolve(opts.archives, file), unpacked);
   const name = `${opts.name}-${platform.suffix}`;
   const dir = join(work, "packages", platform.suffix);
   mkdirSync(join(dir, "bin"), { recursive: true });
-  copyFileSync(join(unpacked, exe), join(dir, "bin", exe));
-  chmodSync(join(dir, "bin", exe), 0o755);
+  for (const binary of binaries) {
+    const exe = platform.os === "win32" ? `${binary}.exe` : binary;
+    copyFileSync(join(unpacked, exe), join(dir, "bin", exe));
+    chmodSync(join(dir, "bin", exe), 0o755);
+  }
   const pkg = {
     name,
     ...common,
-    description: `The ${opts.binary} binary for ${platform.suffix}.`,
+    description: `The ${binaries.join(", ")} ${binaries.length > 1 ? "binaries" : "binary"} for ${platform.suffix}.`,
     os: [platform.os],
     cpu: [platform.cpu],
     ...(platform.libc ? { libc: [platform.libc] } : {}),
@@ -111,12 +116,12 @@ if (Object.keys(optional).length === 0) {
   process.exit(1);
 }
 
-const launcher = `#!/usr/bin/env node
-// Runs the ${opts.binary} binary of this platform's package.
+const launcher = (binary) => `#!/usr/bin/env node
+// Runs the ${binary} binary of this platform's package.
 "use strict";
 const { spawnSync } = require("node:child_process");
 const NAME = ${JSON.stringify(opts.name)};
-const BIN = ${JSON.stringify(opts.binary)};
+const BIN = ${JSON.stringify(binary)};
 const SUFFIXES = ${JSON.stringify(suffixes)};
 function musl() {
   const report = process.report && process.report.getReport();
@@ -149,12 +154,16 @@ process.exit(run.status === null ? 1 : run.status);
 `;
 const main = join(work, "packages", "main");
 mkdirSync(join(main, "bin"), { recursive: true });
-writeFileSync(join(main, "bin", `${opts.binary}.js`), launcher);
+const bin = {};
+for (const binary of binaries) {
+  writeFileSync(join(main, "bin", `${binary}.js`), launcher(binary));
+  bin[binary] = `bin/${binary}.js`;
+}
 const pkg = {
   name: opts.name,
   ...common,
-  description: `The ${opts.binary} executable.`,
-  bin: { [opts.binary]: `bin/${opts.binary}.js` },
+  description: `The ${binaries.join(", ")} ${binaries.length > 1 ? "executables" : "executable"}.`,
+  bin,
   files: ["bin"],
   engines: { node: ">=18" },
   optionalDependencies: optional,
