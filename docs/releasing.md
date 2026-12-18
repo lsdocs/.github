@@ -36,7 +36,8 @@ and how the first release goes. Design:
      has more than one), attached to the release, and their npm packages
      (`build-npm-bin.yml`: a launcher package and one package per
      platform, made from those archives), published to npm, platform
-     packages first.
+     packages first, and their wheels (`build-wheels.yml` with
+     `bindings: bin`), published to PyPI.
    - `lsdocs-protocol/v*` (protocol): `schema.tar.gz`, which
      lsdocs.github.io's `nur docs` downloads.
    - `lsdocs-plugin-python/v*`, `lsdocs-rst-python/v*`: wheels and sdist

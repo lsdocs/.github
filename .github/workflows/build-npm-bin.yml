@@ -4,7 +4,8 @@
 # `cpu` and `libc`), and the main package `<npm-name>`, whose `bin` is a
 # launcher that runs the platform package's binary with the same
 # arguments, stdio and exit code; the platform packages are its
-# optionalDependencies. Uploads `npm-packages` (the .tgz files). Publishes
+# optionalDependencies. Uploads `npm-packages` (the .tgz files;
+# `artifact-name` renames it for a run packing several executables). Publishes
 # nothing.
 #   uses: lsdocs/.github/.github/workflows/build-npm-bin.yml@<ref>
 name: build-npm-bin
@@ -28,6 +29,12 @@ on:
         description: The pattern of build-bin.yml's artifacts to read.
         type: string
         default: bin-*
+      artifact-name:
+        description: >-
+          The uploaded artifact's name, for a run that packs several
+          executables.
+        type: string
+        default: npm-packages
 
 permissions: {}
 
@@ -51,6 +58,6 @@ jobs:
           out: packages
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: npm-packages
+          name: ${{ inputs.artifact-name }}
           path: packages/*.tgz
           if-no-files-found: error
