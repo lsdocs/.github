@@ -4,8 +4,9 @@
 # and later (`pyo3/abi3t-py315`). With `bindings: bin` (a package whose
 # pyproject.toml has maturin's `bindings = "bin"`: an executable, no
 # Python module), each target gets one `py3-none` wheel instead. Uploads
-# `wheels-<target>-<abi>` and `sdist`, then checks them all with
-# `twine check --strict`. Publishes nothing.
+# `<prefix>wheels-<target>-<abi>` and `<prefix>sdist` (`artifact-prefix`,
+# default none, for a run building several packages), then checks them all
+# with `twine check --strict`. Publishes nothing.
 #   uses: lsdocs/.github/.github/workflows/build-wheels.yml@<ref>
 name: build-wheels
 
@@ -30,6 +31,12 @@ on:
           executable, `py3-none` wheels).
         type: string
         default: pyo3
+      artifact-prefix:
+        description: >-
+          Prefixes the artifacts' names, for a run that builds several
+          packages (e.g. `lsdocs-parser-myst-`).
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -85,7 +92,7 @@ jobs:
             && !startsWith(matrix.target, 'powerpc64le') && '--zig' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wheels-${{ matrix.target }}-${{ matrix.abi }}
+          name: ${{ inputs.artifact-prefix }}wheels-${{ matrix.target }}-${{ matrix.abi }}
           path: ${{ inputs.working-directory }}/dist/*.whl
           if-no-files-found: error
 
@@ -104,7 +111,7 @@ jobs:
           args: --out dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sdist
+          name: ${{ inputs.artifact-prefix }}sdist
           path: ${{ inputs.working-directory }}/dist/*.tar.gz
           if-no-files-found: error
 
@@ -117,12 +124,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: wheels-*
+          pattern: ${{ inputs.artifact-prefix }}wheels-*
           path: dist
           merge-multiple: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: sdist
+          name: ${{ inputs.artifact-prefix }}sdist
           path: dist
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
