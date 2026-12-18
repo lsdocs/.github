@@ -31,6 +31,12 @@ and how the first release goes. Design:
    plus, by tag:
    - `lsdocs/v*` (lsdocs): the `lsdocs` binaries for cargo-binstall
      (`build-bin.yml`), attached to the release.
+   - A plugin's `<crate>/v*`: its `lsdocs-<builtin>` executables for
+     cargo-binstall (`build-bin.yml`; `binaries` names them when a crate
+     has more than one), attached to the release, and their npm packages
+     (`build-npm-bin.yml`: a launcher package and one package per
+     platform, made from those archives), published to npm, platform
+     packages first.
    - `lsdocs-protocol/v*` (protocol): `schema.tar.gz`, which
      lsdocs.github.io's `nur docs` downloads.
    - `lsdocs-plugin-python/v*`, `lsdocs-rst-python/v*`: wheels and sdist

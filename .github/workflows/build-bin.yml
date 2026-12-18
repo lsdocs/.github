@@ -1,6 +1,8 @@
-# Builds a crate's binary for each target, runs it with `--version` where the
-# runner can, and archives it with the LICENSE files (.zip on Windows,
-# .tar.gz elsewhere), as cargo-binstall expects.
+# Builds a crate's binaries for each target, runs each with `--version` where
+# the runner can, and archives them with the LICENSE files in one archive per
+# target named after the package (.zip on Windows, .tar.gz elsewhere), as
+# cargo-binstall expects: it installs every binary the crate lists that the
+# archive holds.
 # Uploads one artifact per target, `bin-<target>`. Publishes nothing.
 #   uses: lsdocs/.github/.github/workflows/build-bin.yml@<ref>
 name: build-bin
@@ -9,9 +11,15 @@ on:
   workflow_call:
     inputs:
       package:
-        description: The package to build; its binary has the same name.
+        description: The package to build; it names the archives.
         type: string
         required: true
+      binaries:
+        description: >-
+          The package's binaries to archive, space-separated. Default: the
+          one named like the package.
+        type: string
+        default: ""
       targets:
         description: Target triples, as a JSON list.
         type: string
@@ -73,23 +81,32 @@ jobs:
         shell: bash
         env:
           PACKAGE: ${{ inputs.package }}
+          BINARIES: ${{ inputs.binaries }}
           TARGET: ${{ matrix.target }}
         run: |
           ext=""
           if [[ "$TARGET" == *windows* ]]; then ext=.exe; fi
-          "target/$TARGET/release/$PACKAGE$ext" --version
+          # Word splitting on purpose: one binary per word.
+          for bin in ${BINARIES:-$PACKAGE}; do
+            "target/$TARGET/release/$bin$ext" --version
+          done
       - name: Archive
         shell: bash
         env:
           PACKAGE: ${{ inputs.package }}
+          BINARIES: ${{ inputs.binaries }}
           TARGET: ${{ matrix.target }}
         run: |
           mkdir -p dist staging
+          ext=""
+          if [[ "$TARGET" == *windows* ]]; then ext=.exe; fi
+          for bin in ${BINARIES:-$PACKAGE}; do
+            cp "target/$TARGET/release/$bin$ext" staging/
+          done
+          cp LICENSE-APACHE LICENSE-MIT staging/
           if [[ "$TARGET" == *windows* ]]; then
-            cp "target/$TARGET/release/$PACKAGE.exe" LICENSE-APACHE LICENSE-MIT staging/
             (cd staging && 7z a -tzip "../dist/$PACKAGE-$TARGET.zip" ./*)
           else
-            cp "target/$TARGET/release/$PACKAGE" LICENSE-APACHE LICENSE-MIT staging/
             tar -czf "dist/$PACKAGE-$TARGET.tar.gz" -C staging .
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
