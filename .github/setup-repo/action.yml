@@ -33,7 +33,7 @@ runs:
     # mise-action exports MISE_TRUSTED_CONFIG_PATHS (the workspace) for later
     # steps, so the repository's mise config (with its [settings]) loads.
     - name: Setup tooling with mise
-      uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       with:
         install_args: ${{ inputs.mise-install-args }}
         # No cache for tag builds (release artifacts; cache poisoning).
