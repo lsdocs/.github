@@ -81,9 +81,6 @@ jobs:
           working-directory: ${{ inputs.working-directory }}
           target: ${{ matrix.target }}
           manylinux: ${{ contains(matrix.target, 'musl') && 'musllinux_1_2' || 'auto' }}
-          container: >-
-            ${{ contains(matrix.target, 'linux')
-            && !startsWith(matrix.target, 'powerpc64le') && 'off' || '' }}
           args: >-
             --release --locked --out dist
             ${{ inputs.bindings != 'bin' && format('--features pyo3/{0} --interpreter {1}',
