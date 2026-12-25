@@ -49,3 +49,4 @@ flowchart TB
     - [lsdocs-apidoc-typescript](https://github.com/lsdocs/lsdocs-apidoc-typescript)
     - [lsdocs-apidoc-rust](https://github.com/lsdocs/lsdocs-apidoc-rust)
     - [lsdocs-apidoc-clang](https://github.com/lsdocs/lsdocs-apidoc-clang)
+    - [lsdocs-apidoc-lua](https://github.com/lsdocs/lsdocs-apidoc-lua)
