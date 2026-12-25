@@ -86,11 +86,11 @@ In each releasing repository, an environment named **`release`**. Its
 deployment rules: the `main` branch and tags matching `*/v*`. No required
 reviewers (merging the release PR is the authorization).
 
-Releasing repositories (18): lsdocs-doctree, lsdocs-protocol,
+Releasing repositories (19): lsdocs-doctree, lsdocs-protocol,
 lsdocs-plugin-sdk, lsdocs-rst, lsdocs-markdown, lsdocs-render-html,
 lsdocs-extras, lsdocs-sphinx-addons, lsdocs-transform-highlight,
 lsdocs-transform-links, lsdocs-transform-nav, lsdocs-transform-toc,
-lsdocs-apidoc, lsdocs-apidoc-clang, lsdocs-apidoc-python,
+lsdocs-apidoc, lsdocs-apidoc-clang, lsdocs-apidoc-lua, lsdocs-apidoc-python,
 lsdocs-apidoc-rust, lsdocs-apidoc-typescript, lsdocs.
 
 ### Renovate
@@ -117,7 +117,7 @@ Published crates: lsdocs-doctree; lsdocs-config, lsdocs-protocol;
 lsdocs-plugin-sdk, lsdocs-rpc; lsdocs-rst, lsdocs-parser-rst;
 lsdocs-parser-markdown; lsdocs-render-html; lsdocs-extras-plugin;
 lsdocs-sphinx-addons; lsdocs-transform-highlight, -links, -nav, -toc;
-lsdocs-apidoc, lsdocs-apidoc-plugin; lsdocs-apidoc-clang, -python, -rust,
+lsdocs-apidoc, lsdocs-apidoc-plugin; lsdocs-apidoc-clang, -lua, -python, -rust,
 -typescript; lsdocs, lsdocs-host.
 
 npm platform packages: `-darwin-arm64`, `-darwin-x64`, `-linux-arm64-gnu`,
@@ -149,7 +149,7 @@ In dependency order (each repository depends only on earlier ones):
 3. lsdocs-plugin-sdk
 4. lsdocs-markdown, lsdocs-rst, lsdocs-render-html, lsdocs-transform-highlight, lsdocs-transform-links, lsdocs-transform-nav, lsdocs-transform-toc
 5. lsdocs-apidoc, lsdocs-extras, lsdocs-sphinx-addons
-6. lsdocs-apidoc-clang, lsdocs-apidoc-python, lsdocs-apidoc-rust, lsdocs-apidoc-typescript
+6. lsdocs-apidoc-clang, lsdocs-apidoc-lua, lsdocs-apidoc-python, lsdocs-apidoc-rust, lsdocs-apidoc-typescript
 7. lsdocs
 
 For each repository, in that order:
