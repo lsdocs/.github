@@ -115,7 +115,7 @@ environment `release`.
 
 Published crates: lsdocs-doctree; lsdocs-config, lsdocs-protocol;
 lsdocs-plugin-sdk, lsdocs-rpc; lsdocs-rst, lsdocs-parser-rst;
-lsdocs-parser-markdown; lsdocs-render-html; lsdocs-extras-plugin;
+lsdocs-parser-markdown; lsdocs-render-html; lsdocs-extras-plugin, lsdocs-icons;
 lsdocs-sphinx-addons; lsdocs-transform-highlight, -links, -nav, -toc;
 lsdocs-apidoc, lsdocs-apidoc-plugin; lsdocs-apidoc-clang, -lua, -python, -rust,
 -typescript; lsdocs, lsdocs-host.
@@ -147,9 +147,9 @@ In dependency order (each repository depends only on earlier ones):
 1. lsdocs-doctree
 2. lsdocs-protocol
 3. lsdocs-plugin-sdk
-4. lsdocs-markdown, lsdocs-rst, lsdocs-render-html, lsdocs-transform-highlight, lsdocs-transform-links, lsdocs-transform-nav, lsdocs-transform-toc
+4. lsdocs-markdown, lsdocs-rst, lsdocs-transform-highlight, lsdocs-transform-links, lsdocs-transform-nav, lsdocs-transform-toc
 5. lsdocs-apidoc, lsdocs-extras, lsdocs-sphinx-addons
-6. lsdocs-apidoc-clang, lsdocs-apidoc-lua, lsdocs-apidoc-python, lsdocs-apidoc-rust, lsdocs-apidoc-typescript
+6. lsdocs-apidoc-clang, lsdocs-apidoc-lua, lsdocs-apidoc-python, lsdocs-apidoc-rust, lsdocs-apidoc-typescript, lsdocs-render-html
 7. lsdocs
 
 For each repository, in that order:
